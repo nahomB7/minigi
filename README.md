@@ -1,167 +1,258 @@
-MiniGit
+# MiniGit
 
-Prepared by:
-Robel Alemayehu ----- UGR/1760/16
-Ephrata Yohannes -----UGR/7391/16
-Nahom Behailu ------ UGR/8986/16
-Date: June 2025
+**MiniGit** is a lightweight, command-line version control system built in C++ that replicates the core functionality of Git. It allows users to initialize repositories, track file changes, stage updates, create commits, manage branches, switch between commits, merge branches, and compare file versions.
 
-MiniGit is a lightweight version control system built in C++ that mimics core features of Git. It allows you to initialize a repository, track file changes, commit updates, create branches, checkout previous commits or branches, and merge changes — all through a simple command-line interface.
-MiniGit was built as a learning project to understand how Git works internally, including blob storage, commit history, branching, and merge mechanics.
+Developed as an educational project, MiniGit provides hands-on experience with the internal concepts behind version control systems, including blob storage, commit history, branching, hashing, and merging.
 
-Features
+## Features
 
-git init → Initialize a new .minigit repository
-git add → Stage files for the next commit
-git commit -m "message" → Commit changes with a message
-git log → View commit history
-git branch <name> → Create a new branch
-git checkout <branch> → Switch to another branch
-git merge <branch> → Merge another branch into the current branch
-git diff <file> → Show line-by-line differences from the last commit
+- **Repository Initialization:** Create a new MiniGit repository.
+- **File Staging:** Track files and prepare changes for the next commit.
+- **Commit Management:** Save snapshots of staged files with descriptive commit messages.
+- **Commit History:** View previous commits and their metadata.
+- **Branching:** Create and manage independent development branches.
+- **Checkout:** Switch between branches or previously created commits.
+- **Merging:** Combine changes from another branch into the current branch.
+- **File Comparison:** Display line-by-line differences between the working version of a file and its last committed version.
 
-Requirements
+## Requirements
 
-C++17 or higher
-g++ or a compatible compiler
+- C++17 or higher
+- GCC (`g++`) or another compatible C++ compiler
+- Standard C++ library
 
-1. Overview
+## Getting Started
 
-MiniGit is a simplified, command-line based version control system implemented in C++. It is designed as an educational clone of Git that teaches students the core concepts behind source code management systems.
+### 1. Clone the Repository
 
-MiniGit supports essential Git-like commands including:
+```bash
+git clone <repository-url>
+cd MiniGit
+```
 
-init – initializes the repository
-add – stages files
-commit – saves a snapshot of staged files
-log – displays commit history
-branch – creates new branches
-checkout – switches between branches or commits
-merge – merges another branch into the current one
-diff – compares the working version of a file with the last committed version
+### 2. Compile the Project
 
-All functionality is implemented using C++ standard libraries including , <unordered_set>, , and . Data is stored directly to disk in a hidden directory named .minigit.
+```bash
+g++ -std=c++17 main.cpp -o minigit
+```
 
-2. Data Structures Used
+### 3. Run MiniGit
 
-2.1. Blob
+```bash
+./minigit
+```
 
+On Windows, run:
+
+```bash
+minigit.exe
+```
+
+## Available Commands
+
+| Command | Description |
+|---|---|
+| `git init` | Initialize a new `.minigit` repository. |
+| `git add <file>` | Stage a file for the next commit. |
+| `git commit -m "message"` | Commit staged changes with a message. |
+| `git log` | Display commit history. |
+| `git branch <name>` | Create a new branch. |
+| `git checkout <branch>` | Switch to another branch. |
+| `git checkout <commit-hash>` | Switch to a previous commit. |
+| `git merge <branch>` | Merge another branch into the current branch. |
+| `git diff <file>` | Show differences between the working file and its last committed version. |
+
+## Project Architecture
+
+### 1. Overview
+
+MiniGit is implemented in C++ using standard libraries such as:
+
+- `<iostream>` – Console input and output.
+- `<fstream>` – File reading and writing.
+- `<string>` – String manipulation.
+- `<vector>` – Managing collections of blobs.
+- `<unordered_set>` – Managing staged filenames.
+- `<filesystem>` – File and directory operations.
+- `<ctime>` – Generating commit timestamps.
+- `<sstream>` – String stream operations.
+
+All repository data is stored locally in a hidden directory named `.minigit`.
+
+### 2. Data Structures
+
+#### 2.1 Blob
+
+```cpp
 struct Blob {
-std::string filename;
-std::string hash;
+    std::string filename;
+    std::string hash;
 };
-Represents a snapshot of a file.
-Each file in a commit is stored as a Blob.
-The blob content is saved in .minigit/objects/<hash>.
+```
 
-2.2. Commit
+A Blob represents a snapshot of a file.
 
+- Each tracked file in a commit is represented by a Blob.
+- The file's content is stored in `.minigit/objects/<hash>`.
+- The hash identifies the stored file content.
+
+#### 2.2 Commit
+
+```cpp
 struct Commit {
-std::string message;
-std::string timestamp;
-std::string hash;
-std::vector<Blob> blobs;
-Commit\* parent = nullptr;
+    std::string message;
+    std::string timestamp;
+    std::string hash;
+    std::vector<Blob> blobs;
+    Commit* parent = nullptr;
 };
+```
 
-Stores metadata and snapshot of a project at a certain point.
-Contains references to all blobs (files) and a parent commit.
-Commits are connected via singly linked list using the parent pointer.
+A Commit represents a snapshot of the repository at a particular point in time.
 
-2.3. Other Fields
+It contains:
 
-Commit\* head;
+- **message:** A description of the committed changes.
+- **timestamp:** The date and time the commit was created.
+- **hash:** A unique identifier for the commit.
+- **blobs:** A collection of file snapshots included in the commit.
+- **parent:** A pointer to the previous commit.
+
+Commits are connected through parent pointers, forming a singly linked commit history.
+
+#### 2.3 Additional Fields
+
+```cpp
+Commit* head;
 std::unordered_set<std::string> stagingArea;
-head points to the current (latest) commit.
-stagingArea holds filenames of files added but not yet committed.
+```
 
-3. Design Decisions
+- **head:** Points to the current commit in the active branch.
+- **stagingArea:** Stores the filenames of files added and prepared for the next commit.
 
-3.1. File-based Object Store
-MiniGit saves all objects and metadata as plain text files:
-Blobs: .minigit/objects/<hash>
-Commits: .minigit/commit\_<hash>.txt
-Branches: .minigit/references/<branch>
-HEAD: .minigit/HEAD
-This design mimics Git's internal structure in a simplified form.
+### 3. Design Decisions
 
-3.2. Hashing
+#### 3.1 File-Based Object Storage
 
-Uses std::hash<std::string> to generate a unique hash for file contents and commit identity.
-This is sufficient for learning purposes, but not cryptographically secure.
+MiniGit stores repository data as files and directories rather than relying on a database.
 
-3.3. Simplicity and Transparency
+The repository structure follows a simplified Git-inspired design:
 
-All project logic is in a single class (MiniGitSystem) for simplicity.
-File structure is visible and easily explorable for debugging and educational use.
+```text
+.minigit/
+│
+├── objects/
+│   └── <blob-hash>
+│
+├── references/
+│   └── <branch-name>
+│
+├── commit_<hash>.txt
+│
+└── HEAD
+```
 
-3.4. Command-Line Interface
+- **objects/** stores file contents identified by their hashes.
+- **commit files** store commit metadata and references to blobs.
+- **references/** stores branch references.
+- **HEAD** identifies the currently active branch or commit.
 
-Main program (main.cpp) acts as a basic REPL loop.
-Users type commands (init, add file.txt, etc.) and the system responds accordingly.
+This approach makes the internal storage mechanism transparent and easy to inspect.
 
-4. Limitations
+#### 3.2 Hashing
 
-4.1. No Persistent Commit Chain
-Commits are saved to disk, but the in-memory commit history is not restored when the program restarts.
-checkout only works on commits present in the current session.
+MiniGit uses `std::hash<std::string>` to generate identifiers from file contents and commit-related data.
 
-4.2. No Conflict Detection in Merge
+This provides a simple way to identify stored objects and commits for educational purposes.
 
-Merge is a simple blob union.
-No file comparison or conflict resolution is implemented.
+However, `std::hash` is not cryptographically secure and does not guarantee consistent hash values across different implementations or executions. A production-oriented version would benefit from a cryptographic hashing algorithm such as SHA-256.
 
-4.3. File Restoration and Workspace Sync
+#### 3.3 Simplicity and Maintainability
 
-checkout only updates HEAD, not actual working files.
-There is no mechanism to restore files to match a specific commit.
+The core functionality is organized within a single `MiniGitSystem` class.
 
-4.4. Limited Diff Functionality
+This design keeps the implementation straightforward and makes it easier to understand the relationship between repository operations, file storage, and commit management.
 
-Diff shows added/removed/changed lines, but lacks visual formatting, line numbers, or side-by-side views.
+#### 3.4 Command-Line Interface
 
-4.5. No Deletion Tracking
+The main program (`main.cpp`) implements a basic Read-Eval-Print Loop (REPL).
 
-Deleting files is not supported.
-There is no equivalent to git rm or tracking removed files.
+Users enter commands through the terminal, and MiniGit processes each command and displays the corresponding result.
 
-5. Future Improvements
+## Limitations
 
-5.1. Persistent Commit History
+Although MiniGit implements several fundamental version control concepts, it has some limitations:
 
-Parse .minigit/commit\_<hash>.txt files to reconstruct commit history on startup.
+### 1. Non-Persistent Commit History
 
-5.2. Visual and Color Diff
+Commit data is saved to disk, but the in-memory commit history is not reconstructed when the application restarts.
 
-Add side-by-side views, word-level diffs, and color-coded differences.
+As a result, checkout operations are limited to commits available during the current execution session.
 
-5.3. Merge Conflict Detection
+### 2. No Merge Conflict Detection
 
-Detect and report conflicts if the same file is changed in two branches.
+The current merge implementation performs a simple union of file snapshots.
 
-Add auto-resolution strategies or manual prompts.
+It does not compare changes between branches or detect conflicting modifications to the same file.
 
-5.4. Workspace Management
+### 3. Limited Workspace Synchronization
 
-Implement checkout <branch> to automatically overwrite working directory files.
+Checkout updates the internal HEAD reference but does not restore the actual working directory files to match the selected commit.
 
-Add a reset or revert command.
+### 4. Limited Diff Functionality
 
-5.5. Additional Features
+The diff command identifies added, removed, and modified lines but does not support advanced visual formatting, line numbers, or side-by-side comparisons.
 
-status: show staged files, current branch, and HEAD info.
-restore <file>: pull file from specific commit.
-delete-branch: remove unused branches.
-Commit messages stored with JSON or YAML metadata for better structure.
+### 5. No File Deletion Tracking
 
-6. Conclusion
+MiniGit does not currently support tracking deleted files. There is no equivalent of Git's `git rm` command.
 
-MiniGit demonstrates the foundational concepts behind Git:
-snapshots
-branching
-merging
-content tracking via hashing
+## Future Improvements
 
-It is implemented with clean, modular C++ code and a simple CLI interface. While not intended for production use, it is ideal for learning how version control systems manage data behind the scenes.
+The following improvements could extend MiniGit's functionality and reliability:
 
-This project can be extended into a more advanced educational tool or evolved into a full-featured CLI app with persistent storage, workspace restoration, and GitHub API integration.
+### 1. Persistent Commit History
+
+- Load existing commit metadata from disk when the application starts.
+- Reconstruct parent-child relationships between commits.
+- Restore branch references and HEAD state.
+
+### 2. Advanced Diff Functionality
+
+- Add color-coded output.
+- Display line numbers.
+- Implement side-by-side comparisons.
+- Support more detailed change detection.
+
+### 3. Merge Conflict Detection
+
+- Compare changes between branches.
+- Detect conflicting modifications to the same file.
+- Introduce automatic resolution strategies.
+- Allow users to resolve conflicts manually.
+
+### 4. Workspace Management
+
+- Automatically synchronize working directory files during checkout.
+- Implement file restoration from previous commits.
+- Introduce `reset` and `revert` commands.
+
+### 5. Additional Commands and Features
+
+- **status:** Display staged files, the current branch, and HEAD information.
+- **restore:** Restore a file from a previous commit.
+- **delete-branch:** Remove an existing branch.
+- **File Deletion Tracking:** Support tracking and committing deleted files.
+- **Structured Metadata:** Store commit metadata using formats such as JSON or YAML.
+
+## Conclusion
+
+MiniGit demonstrates the fundamental principles behind version control systems through a simplified implementation of Git-like functionality in C++.
+
+By implementing file snapshots, object storage, hashing, commit history, branching, and merging, the project provides practical insight into how version control systems manage and organize changes over time.
+
+Although it is not intended for production use, MiniGit serves as a foundation for understanding version control internals and can be extended with more advanced features, improved persistence, and robust merge handling.
+
+---
+
+**Built with C++17**
